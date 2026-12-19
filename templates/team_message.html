@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Team Messages · Travel Anchor CRM{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">INTERNAL COMMUNICATION</p><h1>Team Messages</h1><p class="muted">Message an administrator, an employee, or the entire team.</p></div><span class="page-pill">Private CRM workspace</span></div>
+<div class="message-layout">
+  <section class="panel premium-panel">
+    <div class="panel-heading"><h2>Compose message</h2><span class="icon-pill">✉</span></div>
+    <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label class="form-label">Send to</label>
+      <select class="form-select mb-3" name="recipient_user_id"><option value="all">All team members</option>{% for p in people if p.id != current_user.id %}<option value="{{ p.id }}">{{ p.name }} · {{ p.role|title }}</option>{% endfor %}</select>
+      <label class="form-label">Message</label><textarea class="form-control message-compose" name="body" rows="6" required maxlength="5000" placeholder="Write your message to the team..."></textarea>
+      <button class="btn btn-primary mt-3">Send message <span aria-hidden="true">→</span></button>
+    </form>
+  </section>
+  <section class="panel premium-panel">
+    <div class="panel-heading"><h2>Inbox & sent messages</h2><span class="muted small">{{ inbox|length }} recent</span></div>
+    <div class="message-feed">
+    {% for m in inbox %}
+      <article class="message-card {% if m.recipient_user_id == current_user.id and not m.read_at %}message-unread{% endif %}">
+        <div class="message-avatar">{{ m.sender.name[:1]|upper }}</div><div class="flex-grow-1 min-w-0">
+          <div class="d-flex justify-content-between flex-wrap gap-2"><strong>{{ m.sender.name }}</strong><small class="muted">{{ m.created_at.strftime('%d %b %Y · %I:%M %p') if m.created_at else '' }}</small></div>
+          <p class="mb-1 mt-2">{{ m.body }}</p><small class="muted">{% if m.recipient %}To {{ m.recipient.name }}{% else %}All team{% endif %}</small>
+          {% if m.recipient_user_id==current_user.id and not m.read_at %}<form method="post" action="{{ url_for('workspace.read_message',message_id=m.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-link px-0">Mark as read</button></form>{% endif %}
+        </div>
+      </article>
+    {% else %}<div class="empty-state">No messages yet. Start a conversation with your team.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

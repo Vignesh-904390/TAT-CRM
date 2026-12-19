@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Confirmed Leads · Travel Anchor CRM{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">SALES COMPLETIONS</p><h1>Confirmed Leads</h1><p class="muted">A separate list of every lead whose status is Confirmed, with its confirmation date.</p></div><span class="page-pill">{{ rows|length }} confirmed</span></div>
+
+<div class="panel"><div class="table-responsive"><table class="table table-hover align-middle"><thead><tr><th>Lead ID</th><th>Customer</th><th>Mobile</th><th>Destination</th><th>Country</th><th>Employee</th><th>Confirmed date</th><th>Status</th></tr></thead><tbody>
+{% for lead in rows %}<tr><td><strong>{{ lead.customer_ref or lead.lead_code or ('#' ~ lead.id) }}</strong></td><td>{{ lead.name or (lead.customer.name if lead.customer else '—') }}</td><td>{{ lead.mobile_number or (lead.customer.phone if lead.customer else '—') }}</td><td>{{ lead.destination or '—' }}</td><td>{{ lead.country_name or '—' }}</td><td>{{ lead.assigned_employee.name if lead.assigned_employee else (lead.assigned_to or '—') }}</td><td>{{ lead.confirmed_date.strftime('%d %b %Y') if lead.confirmed_date else (lead.updated_at.strftime('%d %b %Y') if lead.updated_at else '—') }}</td><td><span class="status">Confirmed</span></td></tr>
+{% else %}<tr><td colspan="8" class="empty-state">No confirmed leads yet. Update a lead to Confirmed in Lead Management and it will appear here.</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

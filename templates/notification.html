@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Notifications · Travel Anchor CRM{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">ALERT CENTER</p><h1>Notifications</h1><p class="muted">Lead assignments, customer entries and team messages.</p></div><span class="page-pill">Asia/Kolkata time</span></div>
+<div class="panel premium-panel">
+  {% for n in rows %}
+  <article class="notification-item {% if not n.is_read %}notification-unread{% endif %}">
+    <div class="notification-icon">♢</div>
+    <div class="flex-grow-1"><div class="d-flex justify-content-between gap-2 flex-wrap"><strong>{{ n.title }}</strong><span class="muted small">{{ n.created_at.strftime('%d %b %Y · %I:%M %p') if n.created_at else '' }}</span></div>
+      <div class="mt-1">{{ n.message }}</div>
+      <small class="muted">{{ n.sender.name if n.sender else 'System' }} · {{ n.category|title }}</small>
+      {% if n.action_lead_id and n.action_type == 'quotation_pending' %}
+      <div class="d-flex gap-2 mt-2">
+        <form method="post" action="{{ url_for('leads.quotation_sent_action',lead_id=n.action_lead_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-success">Quotation Sent</button></form>
+        <form method="post" action="{{ url_for('leads.quotation_not_now',lead_id=n.action_lead_id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-secondary">Not Now</button></form>
+      </div>
+      {% elif n.action_lead_id and n.action_type == 'quote_response' %}
+      <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('leads.index') }}">Open lead and update status</a>
+      {% elif n.action_lead_id and n.action_type == 'followup_due' %}
+      <a class="btn btn-sm btn-outline-primary mt-2" href="{{ url_for('leads.index') }}">Open follow-up lead</a>
+      {% endif %}
+    </div>
+    {% if not n.is_read %}<span class="unread-dot" title="Unread"></span>{% endif %}
+  </article>
+  {% else %}<div class="empty-state">You're all caught up. New CRM alerts will appear here.</div>{% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}{{ data.get('title','Document Editor') }} · Travel Anchor CRM{% endblock %}
+{% block content %}
+<div class="page-heading">
+ <div><p class="eyebrow">DOCUMENT WORKSPACE</p><h1>{{ 'Edit ' if doc else 'Create ' }}{{ kind|title }}</h1><p class="muted">Edit the document content below, save it, then download as PDF or share.</p></div>
+ <a class="btn btn-light" href="{{ url_for('travel_documents.index',type=kind) }}">← Back to {{ kind|title }} drafts</a>
+</div>
+{% if doc %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+ 
+ <a class="btn btn-primary" href="{{ url_for('travel_documents.download',doc_id=doc.id,fmt='pdf') }}">Download PDF</a>
+ <button class="btn btn-success" type="button" onclick="shareTravelDoc()">Share document</button>
+ <a class="btn btn-outline-secondary" target="_blank" href="{{ url_for('travel_documents.share',token=doc.share_token) }}">Open share preview</a>
+</div>
+{% endif %}
+<form method="post" class="panel form-panel" id="documentForm">
+ <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+ <div class="doc-brand-preview"><strong>TRAVEL ANCHOR</strong><br>TOURS &amp; TRAVELS<br><small>5/5A, Pappampatty, Coimbatore - 641016 · +91 9677720400 · info@travelanchortourism.com</small></div>
+ <style>
+.rich-editor-wrap{border:1px solid #cbd5e1;border-radius:10px;background:#fff;overflow:hidden}
+.rich-toolbar{display:flex;flex-wrap:wrap;gap:6px;padding:9px;background:#f5f7fb;border-bottom:1px solid #dbe2ea;align-items:center}
+.rich-toolbar button,.rich-toolbar select{border:1px solid #cbd5e1;background:#fff;border-radius:6px;padding:5px 8px;color:#24324a;min-height:32px}
+.rich-toolbar button:hover{background:#e9f0fa}.rich-toolbar input[type=color]{width:35px;height:32px;padding:2px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.rich-canvas{min-height:115px;padding:12px;outline:none;line-height:1.55;white-space:pre-wrap}.rich-canvas:focus{box-shadow:inset 0 0 0 2px #7aa7df}
+.rich-help{font-size:11px;color:#64748b;padding:0 10px 8px}
+</style>
+<div class="form-grid">
+ {% if kind=='quotation' %}
+  {% set fields=[('title','Document title','text'),('quotation_no','Quotation number','text'),('date','Quotation date','text'),('client_name','Client name','text'),('contact_no','Contact number','text'),('travel_date','Travel date','text'),('pax','No. of pax','text'),('destination','Destination','text'),('duration','Duration','text'),('hotel','Hotel details','textarea'),('package_cost','Total package cost details','textarea'),('itinerary','Day-wise itinerary','textarea'),('inclusions','Inclusions','textarea'),('exclusions','Exclusions','textarea'),('terms','Terms & conditions','textarea'),('payment_terms','Payment terms & conditions','textarea'),('account_name','Account name','text'),('account_no','Account number','text'),('branch','Branch','text'),('ifsc','IFSC code','text')] %}
+ {% elif kind=='voucher' %}
+  {% set fields=[('title','Document title','text'),('voucher_date','Voucher date','text'),('quotation_no','Quotation number','text'),('location','Location','text'),('destination','Destination','text'),('company','Company name','text'),('company_email','Company email','text'),('website','Website','text'),('client_name','Client name','text'),('contact_no','Contact number','text'),('pax','No. of pax','text'),('travel_date','Travel date','text'),('duration','Duration','text'),('hotel_plan','Hotel plan','text'),('activities','Day-wise activities (DAY | DATE/TIME | DESCRIPTION)','textarea'),('hotels','Hotel options','textarea'),('total_cost','Total package cost','text'),('advance','Advance received','text'),('balance','Balance payable','text'),('note','Voucher note','textarea')] %}
+ {% else %}
+  {% set fields=[('title','Document title','text'),('invoice_no','Invoice number','text'),('invoice_date','Invoice date','date'),('due_date','Due date','date'),('client_name','Client name','text'),('contact_no','Contact number','text'),('address','Billing address','textarea'),('description','Description / services','textarea'),('subtotal','Subtotal','text'),('discount','Discount','text'),('tax_rate','Tax rate (%)','text'),('total','Total amount','text'),('payment_status','Payment status','text'),('payment_terms','Payment terms','textarea')] %}
+ {% endif %}
+ {% for key,label,kind_input in fields %}
+ <div class="{% if kind_input=='textarea' %}full-width{% endif %}">
+  <label class="form-label" for="{{ key }}">{{ label }}</label>
+  {% if kind_input=='textarea' %}<div class="rich-editor-wrap">
+   <div class="rich-toolbar" role="toolbar" aria-label="Text formatting tools">
+    <button type="button" data-cmd="bold" title="Bold"><b>B</b></button><button type="button" data-cmd="italic" title="Italic"><i>I</i></button><button type="button" data-cmd="underline" title="Underline"><u>U</u></button><button type="button" data-cmd="strikeThrough" title="Strikethrough"><s>S</s></button>
+    <button type="button" data-history="undo" title="Undo" aria-label="Undo">↶ Undo</button><button type="button" data-history="redo" title="Redo" aria-label="Redo">↷ Redo</button>
+    <select data-font-size aria-label="Font size"><option value="3">Size 12</option><option value="2">Small</option><option value="4">Large</option><option value="5">Extra large</option><option value="6">Heading</option></select>
+    <label title="Text color">Text <input type="color" data-forecolor value="#172b4d"></label><label title="Highlight color">Highlight <input type="color" data-backcolor value="#fff176"></label>
+    <button type="button" data-cmd="insertUnorderedList" title="Bulleted list">• List</button><button type="button" data-cmd="insertOrderedList" title="Numbered list">1. List</button>
+    <button type="button" data-case="upper" title="Uppercase selected text">AA</button><button type="button" data-case="lower" title="Lowercase selected text">aa</button>
+    <button type="button" data-cmd="removeFormat" title="Clear formatting">Clear</button>
+   </div>
+   <div class="rich-canvas" contenteditable="true" role="textbox" aria-multiline="true" data-for="{{ key }}">{{ data.get(key,'')|replace('&#xA;','<br>')|safe }}</div>
+   <div class="rich-help">Select text to format individual words, change font size, text color or highlight. Formatting is included in the saved document.</div>
+   <textarea class="form-control doc-edit-area" rows="4" id="{{ key }}" name="{{ key }}" hidden>{{ data.get(key,'') }}</textarea>
+  </div>
+  {% else %}<input class="form-control" id="{{ key }}" name="{{ key }}" type="{{ kind_input }}" value="{{ data.get(key,'') }}" {% if key in ['client_name','destination'] %}autocomplete="off"{% endif %}>{% endif %}
+ </div>
+ {% endfor %}
+ </div>
+ <div class="form-actions"><button class="btn btn-primary" type="submit">Save document</button><a class="btn btn-light" href="{{ url_for('travel_documents.index',type=kind) }}">Cancel</a></div>
+</form>
+<script>
+// Rich-text controls are local to each editor; the hidden textarea remains the saved field.
+document.querySelectorAll('.rich-editor-wrap').forEach(function(wrap){
+ const editor=wrap.querySelector('.rich-canvas');
+ const history=[editor.innerHTML];let historyIndex=0;let restoring=false;
+ const remember=function(){if(restoring)return;const value=editor.innerHTML;if(history[historyIndex]===value)return;history.splice(historyIndex+1);history.push(value);if(history.length>100)history.shift();historyIndex=history.length-1;};
+ const moveHistory=function(step){const next=historyIndex+step;if(next<0||next>=history.length)return;historyIndex=next;restoring=true;editor.innerHTML=history[historyIndex];restoring=false;};
+ editor.addEventListener('input',remember);
+ const run=function(command,value){editor.focus();document.execCommand(command,false,value||null);remember();};
+ wrap.querySelectorAll('[data-history]').forEach(btn=>btn.addEventListener('click',()=>{editor.focus();moveHistory(btn.dataset.history==='undo'?-1:1);}));
+ wrap.querySelectorAll('[data-cmd]').forEach(btn=>btn.addEventListener('click',()=>run(btn.dataset.cmd)));
+ wrap.querySelector('[data-font-size]').addEventListener('change',e=>run('fontSize',e.target.value));
+ wrap.querySelector('[data-forecolor]').addEventListener('input',e=>run('foreColor',e.target.value));
+ wrap.querySelector('[data-backcolor]').addEventListener('input',e=>run('hiliteColor',e.target.value));
+ wrap.querySelectorAll('[data-case]').forEach(btn=>btn.addEventListener('click',()=>{
+  editor.focus();const sel=window.getSelection();if(!sel.rangeCount||sel.isCollapsed)return;
+  const range=sel.getRangeAt(0);const node=range.extractContents();
+  const holder=document.createElement('span');holder.appendChild(node);
+  holder.textContent=btn.dataset.case==='upper'?holder.textContent.toUpperCase():holder.textContent.toLowerCase();range.insertNode(holder);
+  sel.removeAllRanges();const r=document.createRange();r.selectNodeContents(holder);sel.addRange(r);remember();
+ }));
+});
+document.getElementById('documentForm').addEventListener('submit',function(){
+ document.querySelectorAll('.rich-canvas').forEach(editor=>{
+  const target=document.getElementById(editor.dataset.for);target.value=editor.innerHTML;
+ });
+});
+function shareTravelDoc(){
+ const shareUrl={{ (url_for('travel_documents.share',token=doc.share_token,_external=True) if doc else '')|tojson }};
+ if(!shareUrl){alert('Save this document first to create a share link.');return;}
+ const text=encodeURIComponent('Travel Anchor {{ kind|title }}: '+shareUrl);
+ if(navigator.share){navigator.share({title:'Travel Anchor {{ kind|title }}',url:shareUrl}).catch(()=>{});}
+ else{window.open('https://wa.me/?text='+text,'_blank');}
+}
+</script>
+{% endblock %}

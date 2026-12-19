@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block title %}Login · Travel Anchor CRM{% endblock %}
+{% block public_content %}<div class="login-page"><div class="login-card">
+<div class="brand justify-content-center"><img class="brand-logo" src="{{ url_for('static', filename='logo.png') }}" alt="Travel Anchor Tours and Travels"><span>TRAVEL ANCHOR<small>TOURS AND TRAVELS · CRM</small></span></div>
+<h1>Welcome back</h1><p class="muted">Choose your account type and sign in.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Login as</label><select class="form-select mb-3" name="login_type" id="loginType" required><option value="admin">Admin login</option><option value="employee" selected>Employee login</option></select>
+<div id="employeeNameField"><label>Employee name</label><input class="form-control mb-3" type="text" name="employee_name" autocomplete="name" placeholder="Enter your registered name"></div>
+<label>Email address</label><input class="form-control mb-3" type="email" name="email" required autocomplete="username" placeholder="Enter your registered email">
+<label>Password</label><input class="form-control mb-3" type="password" name="password" required autocomplete="current-password" placeholder="Enter your password">
+<div class="form-check mb-4"><input class="form-check-input" type="checkbox" name="remember" id="remember"><label class="form-check-label" for="remember">Remember me</label></div>
+<button class="btn btn-primary w-100">Sign in</button></form>
+<p class="small muted mt-4 mb-0 text-center">Employees use the name, email and password created by the administrator.</p>
+</div></div><script>
+document.addEventListener('DOMContentLoaded', function(){
+ const type=document.getElementById('loginType'); const field=document.getElementById('employeeNameField'); const nameInput=field.querySelector('input');
+ function sync(){ const employee=type.value==='employee'; field.hidden=!employee; nameInput.required=employee; }
+ type.addEventListener('change',sync); sync();
+});
+</script>{% endblock %}

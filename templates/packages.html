@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Tour Packages · Travel Anchor CRM<script>
+function copyPackageLink(url){if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>alert('Package image link copied.'));}else{window.prompt('Copy package image link',url);}}
+</script>
+{% endblock %}
+{% block content %}
+<div class="page-heading">
+  
+ <div><p class="eyebrow">TRAVEL PRODUCT LIBRARY</p><h1>Tour Packages</h1><p class="muted">Create, edit and share destination packages, photos and brochures.</p></div>
+ {% if current_user.role=='admin' %}<a class="btn btn-primary btn-lg" href="{{ url_for('packages.add') }}">＋ Add New Package</a>{% endif %}
+</div>
+<div class="row g-3">
+{% for p in rows %}
+ <div class="col-xl-4 col-md-6">
+  <article class="panel package-card">
+   <div class="package-cover {% if parse_list(p.image_paths)|length > 1 %}multi{% endif %}">
+    {% for img in parse_list(p.image_paths)[:3] %}<div class="package-image-item"><a href="{{ url_for('packages.package_file',filename=img) }}" target="_blank" title="Open image"><img src="{{ url_for('static',filename='uploads/'+img) }}" alt="{{ p.name }} image {{ loop.index }}"></a><div class="package-image-actions"><a href="{{ url_for('packages.package_file',filename=img,download=1) }}">Download</a><button type="button" onclick="copyPackageLink('{{ url_for('packages.package_file',filename=img,_external=True) }}')">Copy link</button></div></div>{% else %}<div class="d-flex align-items-center justify-content-center w-100 text-muted">No package image uploaded</div>{% endfor %}
+   </div>
+   <div class="package-content">
+    <div class="d-flex justify-content-between align-items-start gap-2"><div><h5 class="mb-1">{{ p.name }}</h5><div class="muted small">{{ p.destination or 'Destination not set' }} · {{ p.duration_days }} days</div></div><span class="badge rounded-pill text-bg-light">Package</span></div>
+    <div class="package-price mt-3">₹{{ '%.0f'|format(p.base_price or 0) }}</div>
+    <p class="muted mt-2 mb-3">{{ p.description or 'No description added yet.' }}</p>
+    {% if p.inclusions %}<div class="small mb-2"><strong>Includes</strong><div class="muted">{{ p.inclusions }}</div></div>{% endif %}
+    <div class="d-flex flex-wrap gap-2 mt-3">
+      {% for file in parse_list(p.brochure_paths) %}
+       <a class="btn btn-sm btn-outline-primary" href="{{ url_for('packages.package_file',filename=file) }}" target="_blank">View brochure {{ loop.index }}</a>
+       <a class="btn btn-sm btn-light" href="{{ url_for('packages.package_file',filename=file,download=1) }}">Download</a>
+      {% endfor %}
+      {% if current_user.role=='admin' %}<a class="btn btn-sm btn-primary" href="{{ url_for('packages.edit',item_id=p.id) }}">Edit package</a>
+      <form method="post" action="{{ url_for('packages.delete',item_id=p.id) }}" onsubmit="return confirm('Delete this package?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>{% endif %}
+    </div>
+   </div>
+  </article>
+ </div>
+{% else %}
+ <div class="col-12"><div class="panel empty-state"><div class="display-6 mb-2">✈</div><h4>No tour packages created yet</h4><p>Create your first destination package and upload up to three images plus PDF/image brochures.</p>{% if current_user.role=='admin' %}<a class="btn btn-primary" href="{{ url_for('packages.add') }}">＋ Create First Package</a>{% endif %}</div></div>
+{% endfor %}
+</div>
+<script>
+function copyPackageLink(url){if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>alert('Package image link copied.'));}else{window.prompt('Copy package image link',url);}}
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · Travel CRM{% endblock %}
+{% block content %}
+<div class="page-heading"><div><p class="eyebrow">MANAGEMENT</p><h1>{{ title }}</h1><p class="muted">Create, search and manage your {{ title|lower }} records.</p></div><div class="d-flex gap-2 flex-wrap">
+{% if endpoint == 'billing.index' %}<a class="btn btn-outline-primary" href="{{ url_for('travel_documents.index',type='invoice') }}">Invoice document templates</a>{% endif %}
+<a class="btn btn-primary" href="{{ url_for(endpoint.replace('.index','.add')) }}">+ Add {{ title.rstrip('s') }}</a>
+</div></div>
+<div class="panel">
+<form class="list-toolbar" method="get"><input class="form-control" name="q" value="{{ term }}" placeholder="Search {{ title|lower }}..."><button class="btn btn-outline-secondary">Search</button>{% if term %}<a class="btn btn-light" href="{{ url_for(endpoint) }}">Clear</a>{% endif %}</form>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>ID</th>{% if endpoint == 'followups.index' %}<th>Lead / Customer</th><th>Mobile</th><th>Country</th>{% endif %}{% for field,label,kind,options in fields %}<th>{{ label }}</th>{% endfor %}<th>Actions</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>#{{ row.id }}</td>{% if endpoint == 'followups.index' %}<td>{{ row.lead.name or row.lead.customer_ref if row.lead else '—' }}<div class="small muted">{{ row.lead.customer_ref if row.lead else '' }}</div></td><td>{{ row.lead.mobile_number if row.lead else '—' }}</td><td>{{ row.lead.country_name if row.lead and row.lead.country_name else '—' }}</td>{% endif %}
+{% for field,label,kind,options in fields %}<td>{% set val = row|attr(field) %}{% if val is none or val == '' %}<span class="muted">—</span>{% elif kind == 'textarea' %}{{ val|string|truncate(55) }}{% elif kind == 'date' %}{{ val }}{% elif kind == 'number' %}{{ val }}{% else %}{{ val }}{% endif %}</td>{% endfor %}
+<td class="text-nowrap"><a class="btn btn-sm btn-light" href="{{ url_for(endpoint.replace('.index','.edit'), record_id=row.id) }}">Edit</a>
+<form class="d-inline" method="post" action="{{ url_for(endpoint.replace('.index','.delete'), record_id=row.id) }}" onsubmit="return confirm('Delete this record?')"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>
+{% if endpoint == 'quotations.index' %}<a class="btn btn-sm btn-outline-success" href="{{ url_for('documents_pdf.quotation_pdf',record_id=row.id) }}">PDF</a>{% endif %}
+{% if endpoint == 'billing.index' %}<a class="btn btn-sm btn-outline-success" href="{{ url_for('documents_pdf.invoice_pdf',record_id=row.id) }}">PDF</a>{% endif %}
+</td></tr>{% else %}<tr><td colspan="{{ fields|length + 2 }}"><div class="empty-state">No records found.</div></td></tr>{% endfor %}
+</tbody></table></div><div class="table-footer">Showing up to 500 latest records.</div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}{% block title %}Initial Admin Setup · Travel Anchor CRM{% endblock %}
+{% block public_content %}<div class="login-page"><div class="login-card setup-card">
+<div class="brand justify-content-center"><span class="brand-mark">✈</span><span>TRAVEL ANCHOR<small>CRM INITIAL SETUP</small></span></div>
+<div class="eyebrow">FIRST-TIME CONFIGURATION</div><h1>Create administrator</h1><p class="muted">Create the main admin account. This setup is available only once, before the first administrator exists.</p>
+{% with messages = get_flashed_messages(with_categories=true) %}{% for category,message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}{% endwith %}
+<form method="post" novalidate><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Administrator name</label><input class="form-control mb-3" name="name" required maxlength="120" autocomplete="name" placeholder="Enter your full name">
+<label>Email address</label><input class="form-control mb-3" type="email" name="email" required autocomplete="email" placeholder="name@gmail.com or name@company.in"><div class="form-text mb-3">Valid email domains such as .com, .in, .co and .ai are accepted.</div>
+<label>Password</label><input class="form-control mb-3" type="password" name="password" required minlength="10" autocomplete="new-password" placeholder="At least 10 characters">
+<label>Confirm password</label><input class="form-control mb-4" type="password" name="confirm_password" required minlength="10" autocomplete="new-password" placeholder="Re-enter password">
+<button class="btn btn-primary w-100">Create admin account</button></form>
+</div></div>{% endblock %}

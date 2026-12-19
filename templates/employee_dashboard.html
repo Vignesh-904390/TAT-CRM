@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Employee Dashboard · Travel Anchor CRM{% endblock %}
+{% block content %}
+
+<div class="page-heading">
+  <div><p class="eyebrow">EMPLOYEE WORKSPACE</p><h1>Welcome back, {{ current_user.name }}</h1><p class="muted">Your sales activity, lead pipeline and daily priorities.</p></div>
+  <div class="d-flex gap-2 flex-wrap"><a class="btn btn-outline-primary" href="{{ url_for('customers.index') }}">Customer records</a><a class="btn btn-primary" href="{{ url_for('customers.add') }}">＋ Add customer / lead</a></div>
+</div>
+<div class="dashboard-section-label"><span>Today at a glance</span><small>{{ today_leads }} new leads today · {{ today_followups }} follow-up records today</small></div>
+<div class="stats-grid stats-five">
+  {% for stage in ['New','Contacted','Quotation Need','Quotation Sent','Follow-up 1','Follow-up 2','Confirmed','Lost'] %}
+  <div class="stat-card {% if stage == 'New' %}stat-navy{% elif stage == 'Confirmed' %}stat-gold{% endif %}"><span>{{ stage }}</span><strong>{{ status_counts.get(stage,0) }}</strong><small>My lead pipeline</small></div>
+  {% endfor %}
+</div>
+<div class="chart-grid">
+  <div class="panel premium-panel"><div class="panel-heading"><h2>My lead activity · 7 days</h2></div><div class="chart-box"><canvas id="employeeLeadTrend"></canvas></div></div>
+  <div class="panel premium-panel"><div class="panel-heading"><h2>My lead pipeline</h2></div><div class="chart-box"><canvas id="employeeLeadStatus"></canvas></div></div>
+</div>
+<div class="panel premium-panel">
+  <div class="panel-heading"><h2>Quick workspace</h2></div>
+  <div class="quick-action-grid">
+    <a href="{{ url_for('leads.index') }}"><span>◉</span><strong>My Leads</strong><small>Update lead status and follow-ups</small></a>
+    <a href="{{ url_for('customers.index') }}"><span>♙</span><strong>Customers</strong><small>Add one customer or upload Excel</small></a>
+    <a href="{{ url_for('followups.index') }}"><span>◷</span><strong>Follow-ups</strong><small>Manage customer callbacks</small></a>
+    <a href="{{ url_for('workspace.messages') }}"><span>✉</span><strong>Team Messages</strong><small>Contact admin or teammates</small></a>
+  </div>
+</div>
+<div class="panel premium-panel">
+  <div class="panel-heading"><h2>Latest notifications</h2><a href="{{ url_for('workspace.notifications') }}">View all{% if unread_count %} · {{ unread_count }} unread{% endif %}</a></div>
+  {% for n in notifications %}<article class="notification-item"><div class="notification-icon">♢</div><div class="flex-grow-1"><strong>{{ n.title }}</strong><div>{{ n.message }}</div><small class="muted">{{ n.created_at.strftime('%d %b %Y · %I:%M %p') if n.created_at else '' }}</small></div></article>{% else %}<div class="empty-state">No new notifications.</div>{% endfor %}
+</div>
+<script>
+document.addEventListener('DOMContentLoaded',()=>{
+ const labels={{ chart_labels|tojson }};
+ const values={{ chart_values|tojson }};
+ const trend=document.getElementById('employeeLeadTrend');
+ if(trend) new Chart(trend,{type:'line',data:{labels,datasets:[{label:'Leads',data:values,borderColor:'#183153',backgroundColor:'rgba(24,49,83,.12)',fill:true,tension:.38,pointRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}}});
+ const pie=document.getElementById('employeeLeadStatus');
+ if(pie) new Chart(pie,{type:'doughnut',data:{labels:['New','Contacted','Quotation Need','Quotation Sent','Follow-up 1','Follow-up 2','Confirmed','Lost'],datasets:[{data:[{{ status_counts.get('New',0) }},{{ status_counts.get('Contacted',0) }},{{ status_counts.get('Quotation Need',0) }},{{ status_counts.get('Quotation Sent',0) }},{{ status_counts.get('Follow-up 1',0) }},{{ status_counts.get('Follow-up 2',0) }},{{ status_counts.get('Confirmed',0) }},{{ status_counts.get('Lost',0) }}],backgroundColor:['#183153','#b89452','#7f9cae','#a77d68','#3e7569','#6f7e9a','#4c8069','#a44f4f'],borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}});
+});
+</script>
+{% endblock %}

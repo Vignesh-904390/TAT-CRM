@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block title %}Lead Management · Travel Anchor CRM{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div><div class="eyebrow">PHASE 2 · SALES WORKSPACE</div><h2 class="page-title mb-1">Lead Management</h2><div class="text-muted">Add, import, assign and update travel enquiries.</div></div>
+  <a class="btn btn-primary" href="{{ url_for('leads.add') }}">＋ Add Lead</a>
+</div>
+{% if current_user.role == 'admin' %}
+<div class="panel mb-4"><div class="panel-heading"><h2>1. Upload Excel file</h2><span class="badge text-bg-light">Admin only</span></div>
+<p class="muted small">Uploading only stores rows in a pending queue. It does not create or distribute leads until you click Distribute Leads.</p>
+<form method="post" action="{{ url_for('leads.bulk_upload') }}" enctype="multipart/form-data" class="d-flex flex-wrap gap-2 align-items-end">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="flex-grow-1"><label class="form-label">Choose Excel file (.xlsx)</label><input class="form-control" type="file" name="file" accept=".xlsx,.xlsm" required></div><button class="btn btn-outline-primary">Upload File</button></form>
+<small class="muted">Required column: Mobile Number. Optional: Name, Location, Country, Travel Date, Members, Followup 1–3.</small>
+{% if pending_batches %}<hr><h3 class="h6">2. Pending distribution queue</h3>{% for batch in pending_batches %}<div class="notification-item"><div class="notification-icon">⇧</div><div class="flex-grow-1"><strong>{{ batch.filename }}</strong><div>{{ batch.row_count }} pending leads</div><small class="muted">{{ batch.created_at.strftime('%d %b %Y, %I:%M %p') }}</small></div><form method="post" action="{{ url_for('leads.distribute',batch_id=batch.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-primary">Distribute Leads</button></form></div>{% endfor %}{% endif %}
+</div>
+{% endif %}
+<div class="card border-0 shadow-sm mb-4"><div class="card-body">
+  <form class="row g-2 align-items-end mb-3" method="get"><div class="col-md-9"><label class="form-label">Search leads</label><input class="form-control" name="q" value="{{ term }}" placeholder="Customer ID, mobile, name or location"></div><div class="col-md-3"><button class="btn btn-outline-primary w-100">Search</button></div></form>
+  <div class="d-flex justify-content-between align-items-center mb-2"><h5 class="mb-0">Leads table</h5><span class="small text-muted">{{ rows|length }} records shown · edit cells and press Save</span></div>
+  <div class="table-responsive"><table class="table table-sm table-hover align-middle leads-table"><thead><tr>
+    <th>Customer ID</th><th>Mobile number *</th><th>Name</th><th>Location</th><th>Country</th><th>Travel date</th><th>Members</th><th>Follow-up 1</th><th>Follow-up 2</th><th>Follow-up 3</th><th>Status</th>{% if current_user.role == 'admin' %}<th>Employee</th>{% endif %}<th></th>
+  </tr></thead><tbody>
+  {% for lead in rows %}<tr>
+    <td><form id="lead-{{ lead.id }}" method="post" action="{{ url_for('leads.update', lead_id=lead.id) }}"></form><input form="lead-{{ lead.id }}" type="hidden" name="csrf_token" value="{{ csrf_token() }}"><span class="fw-semibold">{{ lead.customer_ref or lead.lead_code or ('TA-' ~ '%06d'|format(lead.id)) }}</span></td>
+    <td><input form="lead-{{ lead.id }}" class="form-control form-control-sm mobile-cell" name="mobile_number" value="{{ lead.mobile_number or '' }}" required></td>
+    <td><input class="form-control form-control-sm" form="lead-{{ lead.id }}" name="name" value="{{ lead.name or '' }}"></td>
+    <td><input class="form-control form-control-sm" form="lead-{{ lead.id }}" name="location" value="{{ lead.location or lead.destination or '' }}"></td>
+    <td><input class="form-control form-control-sm" form="lead-{{ lead.id }}" name="country_name" value="{{ lead.country_name or '' }}" placeholder="Country"></td>
+    <td><input class="form-control form-control-sm date-cell" type="date" form="lead-{{ lead.id }}" name="travel_date" value="{{ lead.travel_date.isoformat() if lead.travel_date else '' }}"></td>
+    <td><input class="form-control form-control-sm members-cell" type="number" min="1" form="lead-{{ lead.id }}" name="members" value="{{ lead.members or lead.travelers or 1 }}"></td>
+    <td><input class="form-control form-control-sm follow-cell" form="lead-{{ lead.id }}" name="followup_1" value="{{ lead.followup_1 or '' }}" placeholder="Date / note"></td>
+    <td><input class="form-control form-control-sm follow-cell" form="lead-{{ lead.id }}" name="followup_2" value="{{ lead.followup_2 or '' }}" placeholder="Date / note"></td>
+    <td><input class="form-control form-control-sm follow-cell" form="lead-{{ lead.id }}" name="followup_3" value="{{ lead.followup_3 or '' }}" placeholder="Date / note"></td>
+    <td><select class="form-select form-select-sm status-cell" form="lead-{{ lead.id }}" name="status">
+      {% if lead.status == 'Follow-up 2' %}{% set available_stages=['Follow-up 2','Confirmed','Lost'] %}
+      {% elif lead.status == 'Follow-up 1' %}{% set available_stages=['Follow-up 1','Follow-up 2','Confirmed','Lost'] %}
+      {% else %}{% set available_stages=['New','Contacted','Quotation Need','Quotation Sent','Follow-up 1','Follow-up 2','Confirmed','Lost'] %}{% endif %}
+      {% for st in available_stages %}<option value="{{ st }}" {% if lead.status == st %}selected{% endif %}>{{ st }}</option>{% endfor %}
+    </select></td>
+    {% if current_user.role == 'admin' %}<td><select class="form-select form-select-sm assign-cell" form="lead-{{ lead.id }}" name="assigned_user_id"><option value="">Unassigned</option>{% for employee in employees %}<option value="{{ employee.id }}" {% if lead.assigned_user_id == employee.id %}selected{% endif %}>{{ employee.name }}</option>{% endfor %}</select></td>{% endif %}
+    <td class="text-nowrap">
+      <input form="lead-{{ lead.id }}" class="form-control form-control-sm mb-1" type="date" name="followup_1_date" value="{{ lead.followup_1_date.isoformat() if lead.followup_1_date else '' }}" title="Follow-up 1 date">
+      <input form="lead-{{ lead.id }}" class="form-control form-control-sm mb-1" type="date" name="followup_2_date" value="{{ lead.followup_2_date.isoformat() if lead.followup_2_date else '' }}" title="Follow-up 2 date">
+      <input form="lead-{{ lead.id }}" class="form-control form-control-sm mb-1" type="date" name="confirmed_date" value="{{ lead.confirmed_date.isoformat() if lead.confirmed_date else '' }}" title="Confirmed date">
+      <button class="btn btn-sm btn-outline-primary" type="submit" form="lead-{{ lead.id }}">Save</button></td>
+  </tr>{% else %}<tr><td colspan="12" class="text-center text-muted py-5">No leads found. Click Add Lead or upload an Excel file.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div></div>
+{% if current_user.role == 'admin' %}<div class="card border-0 shadow-sm"><div class="card-body"><h5 class="mb-3">Date-wise employee lead allocation</h5><div class="table-responsive"><table class="table table-sm"><thead><tr><th>Upload / created date</th><th>Employee</th><th>Status</th><th>Leads assigned</th></tr></thead><tbody>{% for row in allocation_rows %}<tr><td>{{ row[0] }}</td><td>{{ row[1] }}</td><td>{{ row[2] }}</td><td>{{ row[3] }}</td></tr>{% else %}<tr><td colspan="4" class="text-muted">No allocated leads yet.</td></tr>{% endfor %}</tbody></table></div><div class="small text-muted">Allocation is counted by the lead creation date and currently assigned employee.</div></div></div>{% endif %}
+{% endblock %}
