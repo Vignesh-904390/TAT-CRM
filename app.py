@@ -66,6 +66,9 @@ _finder.exec_module(_app_module)
 from app import create_app
 
 app = create_app()
+# Expose the Flask WSGI application on the embedded 'app' package so
+# Gunicorn's `gunicorn app:app` command can import it correctly.
+sys.modules["app"].app = app
 
 # Persistent background reminders: run in Asia/Kolkata time. APScheduler is
 # installed from requirements.txt. Jobs create in-app notifications; they do
